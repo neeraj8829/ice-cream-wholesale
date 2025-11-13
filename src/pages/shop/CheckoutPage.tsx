@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { v4 as uuidv4 } from 'uuid';
@@ -9,12 +9,20 @@ import { useCart } from '@/hooks/useCart';
 import { useAuth } from '@/lib/auth';
 import { toast } from '@/hooks/use-toast';
 import api from '@/lib/api';
+import { AnimatedBackground } from '@/components/AnimatedBackground';
 
 const CheckoutPage = () => {
   const { items, getTotalPrice, clearCart } = useCart();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [orderSuccess, setOrderSuccess] = useState(false);
+
+  // Handle empty cart redirect in useEffect to avoid render-time navigation
+  useEffect(() => {
+    if (items.length === 0 && !orderSuccess) {
+      navigate('/shop/cart', { replace: true });
+    }
+  }, [items.length, orderSuccess, navigate]);
 
   const orderMutation = useMutation({
     mutationFn: async () => {
@@ -34,16 +42,18 @@ const CheckoutPage = () => {
       return response.data;
     },
     onSuccess: (data) => {
-      setOrderSuccess(true);
       clearCart();
+      setOrderSuccess(true);
+      
+      const orderId = data?.orderId || data?.id || 'N/A';
       toast({
         title: 'Order placed successfully!',
-        description: `Order #${data.orderId} has been created.`,
+        description: `Order #${orderId} has been created.`,
       });
       
       setTimeout(() => {
-        navigate('/shop/orders');
-      }, 3000);
+        navigate('/shop/orders', { replace: true });
+      }, 2000);
     },
     onError: (error: any) => {
       const errorMessage = error.response?.data?.message || 'Failed to place order';
@@ -55,21 +65,17 @@ const CheckoutPage = () => {
     },
   });
 
-  if (items.length === 0 && !orderSuccess) {
-    navigate('/shop/cart');
-    return null;
-  }
-
   if (orderSuccess) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Card className="max-w-md w-full">
+      <div className="min-h-screen bg-background flex items-center justify-center relative overflow-hidden">
+        <AnimatedBackground />
+        <Card className="max-w-md w-full relative z-10 shadow-2xl">
           <CardHeader className="text-center">
-            <div className="mx-auto w-16 h-16 bg-success/10 rounded-full flex items-center justify-center mb-4">
+            <div className="mx-auto w-16 h-16 bg-success/10 rounded-full flex items-center justify-center mb-4 animate-scaleIn">
               <CheckCircle className="h-10 w-10 text-success" />
             </div>
-            <CardTitle className="text-2xl">Order Placed Successfully!</CardTitle>
-            <CardDescription>
+            <CardTitle className="text-2xl animate-fadeInUp">Order Placed Successfully!</CardTitle>
+            <CardDescription className="animate-fadeInUp stagger-1">
               Thank you for your order. You will be redirected to your orders page.
             </CardDescription>
           </CardHeader>
@@ -79,21 +85,22 @@ const CheckoutPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background py-8">
-      <div className="container max-w-4xl">
-        <div className="mb-6">
+    <div className="min-h-screen bg-background py-4 sm:py-6 md:py-8 relative overflow-hidden">
+      <AnimatedBackground />
+      <div className="container max-w-4xl px-4 relative z-10">
+        <div className="mb-4 sm:mb-6">
           <Link to="/shop/cart">
-            <Button variant="ghost">
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Cart
+            <Button variant="ghost" size="sm" className="gap-2">
+              <ArrowLeft className="h-4 w-4" />
+              <span className="text-sm sm:text-base">Back to Cart</span>
             </Button>
           </Link>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-2 gap-4 sm:gap-6">
           {/* Order Summary */}
           <div>
-            <h2 className="text-2xl font-bold mb-4">Order Summary</h2>
+            <h2 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">Order Summary</h2>
             <Card>
               <CardContent className="p-6 space-y-4">
                 {items.map((item) => (
@@ -130,7 +137,7 @@ const CheckoutPage = () => {
 
           {/* Shipping Info */}
           <div>
-            <h2 className="text-2xl font-bold mb-4">Delivery Information</h2>
+            <h2 className="text-xl sm:text-2xl font-bold mb-3 sm:mb-4">Delivery Information</h2>
             <Card>
               <CardHeader>
                 <CardTitle>Delivering to</CardTitle>

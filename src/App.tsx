@@ -16,6 +16,7 @@ import CheckoutPage from "./pages/shop/CheckoutPage";
 import OrdersPage from "./pages/shop/OrdersPage";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import BrandsPage from "./pages/admin/BrandsPage";
+import CategoriesPage from "./pages/admin/CategoriesPage";
 import ProductsPage from "./pages/admin/ProductsPage";
 import AdminOrdersPage from "./pages/admin/OrdersPage";
 import ClientsPage from "./pages/admin/ClientsPage";
@@ -101,6 +102,7 @@ const App = () => (
                       <Routes>
                         <Route path="dashboard" element={<AdminDashboard />} />
                         <Route path="brands" element={<BrandsPage />} />
+                        <Route path="categories" element={<CategoriesPage />} />
                         <Route path="products" element={<ProductsPage />} />
                         <Route path="orders" element={<AdminOrdersPage />} />
                         <Route path="clients" element={<ClientsPage />} />

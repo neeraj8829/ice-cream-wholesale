@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useAuth } from '@/lib/auth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { TestCredentials } from '@/components/TestCredentials';
+import { LoginAnimatedBackground } from '@/components/LoginAnimatedBackground';
 
 const loginSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -42,18 +43,20 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-muted/20 to-background p-4">
-      <div className="absolute top-4 right-4">
+    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
+      <LoginAnimatedBackground />
+      
+      <div className="absolute top-4 right-4 z-50">
         <ThemeToggle />
       </div>
 
-      <div className="w-full max-w-md space-y-4">
-      <Card className="w-full">
+      <div className="w-full max-w-md space-y-4 relative z-10">
+      <Card className="w-full shadow-2xl border-2 backdrop-blur-sm bg-background/95">
         <CardHeader className="space-y-4 text-center">
-          <div className="mx-auto w-16 h-16 bg-primary rounded-full flex items-center justify-center">
+          <div className="mx-auto w-16 h-16 bg-gradient-to-br from-primary to-accent rounded-full flex items-center justify-center shadow-lg animate-scaleIn">
             <IceCream className="w-8 h-8 text-primary-foreground" />
           </div>
-          <div>
+          <div className="animate-fadeInUp">
             <CardTitle className="text-2xl">Welcome Back</CardTitle>
             <CardDescription>
               Sign in to your ice cream wholesale account

@@ -49,13 +49,14 @@ export function DataTable<T>({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-md border">
-        <Table>
+    <div className="space-y-6">
+      <div className="rounded-xl border-2 shadow-xl overflow-hidden bg-card">
+        <div className="overflow-x-auto">
+          <Table>
           <TableHeader>
-            <TableRow>
+            <TableRow className="bg-gradient-to-r from-primary/5 to-accent/5 hover:from-primary/10 hover:to-accent/10 border-b-2">
               {columns.map((column, index) => (
-                <TableHead key={index} className={column.className}>
+                <TableHead key={index} className={`${column.className} font-semibold text-base py-4`}>
                   {column.header}
                 </TableHead>
               ))}
@@ -64,15 +65,23 @@ export function DataTable<T>({
           <TableBody>
             {data.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  {emptyMessage}
+                <TableCell colSpan={columns.length} className="h-32 text-center">
+                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                    <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
+                      <span className="text-2xl">📋</span>
+                    </div>
+                    <p className="text-lg font-medium">{emptyMessage}</p>
+                  </div>
                 </TableCell>
               </TableRow>
             ) : (
               data.map((row) => (
-                <TableRow key={keyExtractor(row)}>
+                <TableRow 
+                  key={keyExtractor(row)}
+                  className="hover:bg-muted/50 transition-colors border-b"
+                >
                   {columns.map((column, index) => (
-                    <TableCell key={index} className={column.className}>
+                    <TableCell key={index} className={`${column.className} py-4`}>
                       {renderCellContent(row, column)}
                     </TableCell>
                   ))}
@@ -81,6 +90,7 @@ export function DataTable<T>({
             )}
           </TableBody>
         </Table>
+        </div>
       </div>
 
       {totalPages > 1 && onPageChange && (

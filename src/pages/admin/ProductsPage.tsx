@@ -79,8 +79,10 @@ const ProductsPage = () => {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, ...data }: { id: string; name?: string; description?: string; brandId?: string; categoryId?: string }) =>
-      api.products.update(id, data),
+    mutationFn: async ({ id, ...data }: { id: string; name?: string; description?: string; brandId?: string; categoryId?: string }) => {
+      const response = await api.products.update(id, data);
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       toast({ title: 'Product updated successfully' });
@@ -92,7 +94,10 @@ const ProductsPage = () => {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.products.delete(id),
+    mutationFn: async (id: string) => {
+      const response = await api.products.delete(id);
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       toast({ title: 'Product deleted successfully' });
@@ -170,94 +175,137 @@ const ProductsPage = () => {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 sm:space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Products</h1>
-          <p className="text-muted-foreground">Manage your product catalog</p>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            Products
+          </h1>
+          <p className="text-base sm:text-lg text-muted-foreground mt-2">Manage your product catalog</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button onClick={() => setEditingProduct(null)}>
-              <Plus className="mr-2 h-4 w-4" />
+            <Button 
+              size="lg"
+              className="gap-2 shadow-lg hover:shadow-xl transition-all"
+              onClick={() => setEditingProduct(null)}
+            >
+              <Plus className="h-5 w-5" />
               Add Product
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>{editingProduct ? 'Edit Product' : 'Create New Product'}</DialogTitle>
-              <DialogDescription>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="pb-4 border-b">
+              <DialogTitle className="text-2xl font-bold">
+                {editingProduct ? '✏️ Edit Product' : '✨ Create New Product'}
+              </DialogTitle>
+              <DialogDescription className="text-base">
                 {editingProduct ? 'Update product information' : 'Add a new product to your catalog'}
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Product Name</Label>
-                <Input id="name" {...register('name')} />
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pt-4">
+              <div className="space-y-3">
+                <Label htmlFor="name" className="text-base font-semibold">Product Name *</Label>
+                <Input 
+                  id="name" 
+                  {...register('name')}
+                  className="h-12 text-base"
+                  placeholder="e.g., Chocolate Fudge Brownie"
+                />
                 {errors.name && (
-                  <p className="text-sm text-destructive">{errors.name.message}</p>
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span>⚠️</span> {errors.name.message}
+                  </p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea id="description" {...register('description')} rows={3} />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="brandId">Brand</Label>
-                <Controller
-                  name="brandId"
-                  control={control}
-                  render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a brand" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {brands?.map((brand: any) => (
-                          <SelectItem key={brand.id} value={brand.id}>
-                            {brand.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                {errors.brandId && (
-                  <p className="text-sm text-destructive">{errors.brandId.message}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="categoryId">Category (Optional)</Label>
-                <Controller
-                  name="categoryId"
-                  control={control}
-                  render={({ field }) => (
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="">None</SelectItem>
-                        {categories?.map((category: any) => (
-                          <SelectItem key={category.id} value={category.id}>
-                            {category.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
+              <div className="space-y-3">
+                <Label htmlFor="description" className="text-base font-semibold">Description</Label>
+                <Textarea 
+                  id="description" 
+                  {...register('description')} 
+                  rows={4}
+                  className="text-base resize-none"
+                  placeholder="Describe the product..."
                 />
               </div>
 
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={handleCloseDialog}>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-3">
+                  <Label htmlFor="brandId" className="text-base font-semibold">Brand *</Label>
+                  <Controller
+                    name="brandId"
+                    control={control}
+                    render={({ field }) => (
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <SelectTrigger className="h-12">
+                          <SelectValue placeholder="Select a brand" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {brands?.map((brand: any) => (
+                            <SelectItem key={brand.id} value={brand.id}>
+                              {brand.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  {errors.brandId && (
+                    <p className="text-sm text-destructive flex items-center gap-1">
+                      <span>⚠️</span> {errors.brandId.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  <Label htmlFor="categoryId" className="text-base font-semibold">Category</Label>
+                  <Controller
+                    name="categoryId"
+                    control={control}
+                    render={({ field }) => (
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <SelectTrigger className="h-12">
+                          <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">None</SelectItem>
+                          {categories?.map((category: any) => (
+                            <SelectItem key={category.id} value={category.id}>
+                              {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={handleCloseDialog}
+                  className="h-11 px-6"
+                >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-                  {editingProduct ? 'Update' : 'Create'}
+                <Button 
+                  type="submit" 
+                  disabled={createMutation.isPending || updateMutation.isPending}
+                  className="h-11 px-8 shadow-lg"
+                >
+                  {createMutation.isPending || updateMutation.isPending ? (
+                    <>
+                      <span className="animate-spin mr-2">⏳</span>
+                      {editingProduct ? 'Updating...' : 'Creating...'}
+                    </>
+                  ) : (
+                    <>
+                      {editingProduct ? '✓ Update Product' : '✨ Create Product'}
+                    </>
+                  )}
                 </Button>
               </div>
             </form>

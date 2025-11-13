@@ -63,8 +63,10 @@ const BrandsPage = () => {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, ...data }: { id: string; name?: string; description?: string; logoUrl?: string; logoPublicId?: string }) =>
-      api.brands.update(id, data),
+    mutationFn: async ({ id, ...data }: { id: string; name?: string; description?: string; logoUrl?: string; logoPublicId?: string }) => {
+      const response = await api.brands.update(id, data);
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['brands'] });
       toast({ title: 'Brand updated successfully' });
@@ -76,7 +78,10 @@ const BrandsPage = () => {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.brands.delete(id),
+    mutationFn: async (id: string) => {
+      const response = await api.brands.delete(id);
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['brands'] });
       toast({ title: 'Brand deleted successfully' });
@@ -155,56 +160,102 @@ const BrandsPage = () => {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 sm:space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Brands</h1>
-          <p className="text-muted-foreground">Manage ice cream brands</p>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            Brands
+          </h1>
+          <p className="text-base sm:text-lg text-muted-foreground mt-2">Manage ice cream brands</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button onClick={() => setEditingBrand(null)}>
-              <Plus className="mr-2 h-4 w-4" />
+            <Button 
+              size="lg"
+              className="gap-2 shadow-lg hover:shadow-xl transition-all"
+              onClick={() => {
+                setEditingBrand(null);
+                reset();
+                setLogoUrl('');
+                setLogoPublicId('');
+              }}
+            >
+              <Plus className="h-5 w-5" />
               Add Brand
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>{editingBrand ? 'Edit Brand' : 'Create New Brand'}</DialogTitle>
-              <DialogDescription>
-                {editingBrand ? 'Update brand information' : 'Add a new ice cream brand'}
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="pb-4 border-b">
+              <DialogTitle className="text-2xl font-bold">
+                {editingBrand ? '✏️ Edit Brand' : '✨ Create New Brand'}
+              </DialogTitle>
+              <DialogDescription className="text-base">
+                {editingBrand ? 'Update brand information' : 'Add a new ice cream brand to your catalog'}
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Brand Name</Label>
-                <Input id="name" {...register('name')} />
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pt-4">
+              <div className="space-y-3">
+                <Label htmlFor="name" className="text-base font-semibold">Brand Name *</Label>
+                <Input 
+                  id="name" 
+                  {...register('name')} 
+                  className="h-12 text-base"
+                  placeholder="e.g., Ben & Jerry's"
+                />
                 {errors.name && (
-                  <p className="text-sm text-destructive">{errors.name.message}</p>
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span>⚠️</span> {errors.name.message}
+                  </p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea id="description" {...register('description')} rows={3} />
-              </div>
-
-              <div className="space-y-2">
-                <Label>Logo</Label>
-                <FileUploader
-                  onUploadComplete={(url, publicId) => {
-                    setLogoUrl(url);
-                    setLogoPublicId(publicId || '');
-                  }}
+              <div className="space-y-3">
+                <Label htmlFor="description" className="text-base font-semibold">Description</Label>
+                <Textarea 
+                  id="description" 
+                  {...register('description')} 
+                  rows={4}
+                  className="text-base resize-none"
+                  placeholder="Brief description of the brand..."
                 />
               </div>
 
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={handleCloseDialog}>
+              <div className="space-y-3">
+                <Label className="text-base font-semibold">Brand Logo</Label>
+                <div className="p-4 border-2 border-dashed rounded-xl bg-muted/30">
+                  <FileUploader
+                    onUploadComplete={(url, publicId) => {
+                      setLogoUrl(url);
+                      setLogoPublicId(publicId || '');
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={handleCloseDialog}
+                  className="h-11 px-6"
+                >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-                  {editingBrand ? 'Update' : 'Create'}
+                <Button 
+                  type="submit" 
+                  disabled={createMutation.isPending || updateMutation.isPending}
+                  className="h-11 px-8 shadow-lg"
+                >
+                  {createMutation.isPending || updateMutation.isPending ? (
+                    <>
+                      <span className="animate-spin mr-2">⏳</span>
+                      {editingBrand ? 'Updating...' : 'Creating...'}
+                    </>
+                  ) : (
+                    <>
+                      {editingBrand ? '✓ Update Brand' : '✨ Create Brand'}
+                    </>
+                  )}
                 </Button>
               </div>
             </form>

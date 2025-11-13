@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Pencil, Trash2, Users } from 'lucide-react';
+import { Plus, Pencil, Trash2, Users, RefreshCw, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/DataTable';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -23,11 +23,21 @@ const clientSchema = z.object({
 
 type ClientFormData = z.infer<typeof clientSchema>;
 
+// Generate password from name and email
+const generatePassword = (name: string, email: string): string => {
+  const namePart = name.split(' ')[0].toLowerCase();
+  const emailPart = email.split('@')[0].slice(0, 3);
+  const randomNum = Math.floor(Math.random() * 999);
+  return `${namePart}${emailPart}${randomNum}`;
+};
+
 const ClientsPage = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
+  const [generatedPassword, setGeneratedPassword] = useState('');
+  const [passwordCopied, setPasswordCopied] = useState(false);
   const queryClient = useQueryClient();
 
   const { data: clients, isLoading } = useQuery({
@@ -38,9 +48,25 @@ const ClientsPage = () => {
     },
   });
 
-  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<ClientFormData>({
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors } } = useForm<ClientFormData>({
     resolver: zodResolver(clientSchema),
   });
+
+  const watchName = watch('name');
+  const watchEmail = watch('email');
+
+  // Auto-generate password when name or email changes (only for new clients)
+  useEffect(() => {
+    if (!editingClient && watchName && watchEmail && dialogOpen) {
+      const password = generatePassword(watchName, watchEmail);
+      setGeneratedPassword(password);
+      setPasswordCopied(false);
+    } else if (editingClient) {
+      // Clear password when editing
+      setGeneratedPassword('');
+      setPasswordCopied(false);
+    }
+  }, [watchName, watchEmail, editingClient, dialogOpen]);
 
   const createMutation = useMutation({
     mutationFn: (data: ClientFormData) => 
@@ -60,8 +86,10 @@ const ClientsPage = () => {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, ...data }: { id: string; name?: string; email?: string; phone?: string }) =>
-      api.clients.update(id, data),
+    mutationFn: async ({ id, ...data }: { id: string; name?: string; email?: string; phone?: string }) => {
+      const response = await api.clients.update(id, data);
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
       toast({ title: 'Client updated successfully' });
@@ -73,7 +101,10 @@ const ClientsPage = () => {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.clients.delete(id),
+    mutationFn: async (id: string) => {
+      const response = await api.clients.delete(id);
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clients'] });
       toast({ title: 'Client deleted successfully' });
@@ -88,7 +119,25 @@ const ClientsPage = () => {
   const handleCloseDialog = () => {
     setDialogOpen(false);
     setEditingClient(null);
+    setGeneratedPassword('');
+    setPasswordCopied(false);
     reset();
+  };
+
+  const copyPassword = () => {
+    navigator.clipboard.writeText(generatedPassword);
+    setPasswordCopied(true);
+    toast({ title: 'Password copied to clipboard!' });
+    setTimeout(() => setPasswordCopied(false), 2000);
+  };
+
+  const regeneratePassword = () => {
+    if (watchName && watchEmail) {
+      const password = generatePassword(watchName, watchEmail);
+      setGeneratedPassword(password);
+      setPasswordCopied(false);
+      toast({ title: 'New password generated' });
+    }
   };
 
   const handleEdit = (client: Client) => {
@@ -149,57 +198,156 @@ const ClientsPage = () => {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 sm:space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Clients</h1>
-          <p className="text-muted-foreground">Manage shopkeeper accounts</p>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            Clients
+          </h1>
+          <p className="text-base sm:text-lg text-muted-foreground mt-2">Manage shopkeeper accounts</p>
         </div>
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button onClick={() => setEditingClient(null)}>
-              <Plus className="mr-2 h-4 w-4" />
+            <Button 
+              size="lg"
+              className="gap-2 shadow-lg hover:shadow-xl transition-all"
+              onClick={() => {
+                setEditingClient(null);
+                setGeneratedPassword('');
+                setPasswordCopied(false);
+                reset();
+                setDialogOpen(true);
+              }}
+            >
+              <Plus className="h-5 w-5" />
               Add Client
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-2xl">
-            <DialogHeader>
-              <DialogTitle>{editingClient ? 'Edit Client' : 'Create New Client'}</DialogTitle>
-              <DialogDescription>
-                {editingClient ? 'Update client information' : 'Add a new shopkeeper client'}
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader className="pb-4 border-b">
+              <DialogTitle className="text-2xl font-bold">
+                {editingClient ? '✏️ Edit Client' : '👤 Create New Client'}
+              </DialogTitle>
+              <DialogDescription className="text-base">
+                {editingClient ? 'Update client information' : 'Add a new shopkeeper to your system'}
               </DialogDescription>
             </DialogHeader>
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
-                <Input id="name" {...register('name')} />
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pt-4">
+              <div className="space-y-3">
+                <Label htmlFor="name" className="text-base font-semibold">Full Name *</Label>
+                <Input 
+                  id="name" 
+                  {...register('name')}
+                  className="h-12 text-base"
+                  placeholder="e.g., John Doe"
+                />
                 {errors.name && (
-                  <p className="text-sm text-destructive">{errors.name.message}</p>
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span>⚠️</span> {errors.name.message}
+                  </p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="email">Email Address</Label>
-                <Input id="email" type="email" {...register('email')} />
+              <div className="space-y-3">
+                <Label htmlFor="email" className="text-base font-semibold">Email Address *</Label>
+                <Input 
+                  id="email" 
+                  type="email" 
+                  {...register('email')}
+                  className="h-12 text-base"
+                  placeholder="john@example.com"
+                />
                 {errors.email && (
-                  <p className="text-sm text-destructive">{errors.email.message}</p>
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span>⚠️</span> {errors.email.message}
+                  </p>
                 )}
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number (Optional)</Label>
-                <Input id="phone" type="tel" {...register('phone')} placeholder="+1-555-0123" />
+              <div className="space-y-3">
+                <Label htmlFor="phone" className="text-base font-semibold">Phone Number</Label>
+                <Input 
+                  id="phone" 
+                  type="tel" 
+                  {...register('phone')} 
+                  placeholder="+1-555-0123"
+                  className="h-12 text-base"
+                />
                 {errors.phone && (
-                  <p className="text-sm text-destructive">{errors.phone.message}</p>
+                  <p className="text-sm text-destructive flex items-center gap-1">
+                    <span>⚠️</span> {errors.phone.message}
+                  </p>
                 )}
               </div>
 
-              <div className="flex justify-end gap-2">
-                <Button type="button" variant="outline" onClick={handleCloseDialog}>
+              {!editingClient && generatedPassword && (
+                <div className="space-y-3 p-6 bg-gradient-to-r from-primary/10 to-accent/10 rounded-xl border-2 border-primary/20">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center">
+                      <span>🔑</span>
+                    </div>
+                    <Label className="text-base font-semibold">Auto-Generated Password</Label>
+                  </div>
+                  <div className="flex gap-2">
+                    <Input 
+                      value={generatedPassword} 
+                      readOnly 
+                      className="font-mono bg-background h-12 text-base"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={copyPassword}
+                      className="h-12 w-12"
+                    >
+                      {passwordCopied ? (
+                        <Check className="h-5 w-5 text-green-600" />
+                      ) : (
+                        <Copy className="h-5 w-5" />
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={regeneratePassword}
+                      className="h-12 w-12"
+                    >
+                      <RefreshCw className="h-5 w-5" />
+                    </Button>
+                  </div>
+                  <p className="text-sm text-muted-foreground flex items-center gap-2">
+                    <span>💡</span>
+                    <span>Save this password! Share it with the client for their first login.</span>
+                  </p>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-3 pt-4 border-t">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={handleCloseDialog}
+                  className="h-11 px-6"
+                >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-                  {editingClient ? 'Update' : 'Create'}
+                <Button 
+                  type="submit" 
+                  disabled={createMutation.isPending || updateMutation.isPending}
+                  className="h-11 px-8 shadow-lg"
+                >
+                  {createMutation.isPending || updateMutation.isPending ? (
+                    <>
+                      <span className="animate-spin mr-2">⏳</span>
+                      {editingClient ? 'Updating...' : 'Creating...'}
+                    </>
+                  ) : (
+                    <>
+                      {editingClient ? '✓ Update Client' : '✨ Create Client'}
+                    </>
+                  )}
                 </Button>
               </div>
             </form>

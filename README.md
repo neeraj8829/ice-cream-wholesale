@@ -10,14 +10,13 @@ A professional wholesale business platform with separate admin and shopkeeper po
 # Install dependencies
 npm install
 
-# Create environment file
-cp .env.example .env
-
-# Start development server
+# Start development server (no backend needed!)
 npm run dev
 ```
 
 The app will be available at `http://localhost:5173`
+
+**👉 See [QUICKSTART.md](QUICKSTART.md) for a complete walkthrough with test credentials and features to try!**
 
 ### 🧪 Testing with Mock Data
 
@@ -28,6 +27,15 @@ Want to test the UI without a backend? The app includes a complete mock API with
 3. Login with test credentials:
    - **Admin**: `admin@icecream.com` / `admin123`
    - **Shopkeeper**: `shop@icecream.com` / `shop123`
+
+**What's Included:**
+- 4 brands (Ben & Jerry's, Häagen-Dazs, Baskin-Robbins, Magnum)
+- 4 categories (Tubs, Bars, Cones, Sandwiches)
+- 8 products with images
+- 12 product variants with different sizes and prices
+- 4 sample orders with various statuses
+- 3 shopkeeper accounts
+- Complete analytics data
 
 See `MOCK_DATA_GUIDE.md` for complete testing guide with all test accounts and features.
 

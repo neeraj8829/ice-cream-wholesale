@@ -36,8 +36,10 @@ const OrdersPage = () => {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: ({ orderId, status }: { orderId: string; status: string }) =>
-      api.orders.updateStatus(orderId, status),
+    mutationFn: async ({ orderId, status }: { orderId: string; status: string }) => {
+      const response = await api.orders.updateStatus(orderId, status);
+      return response;
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       toast({ title: 'Order status updated successfully' });
@@ -118,11 +120,13 @@ const OrdersPage = () => {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 sm:space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Orders</h1>
-          <p className="text-muted-foreground">Manage and track all orders</p>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            Orders
+          </h1>
+          <p className="text-base sm:text-lg text-muted-foreground mt-2">Manage and track all orders</p>
         </div>
       </div>
 

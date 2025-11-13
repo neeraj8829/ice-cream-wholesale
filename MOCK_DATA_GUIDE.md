@@ -78,19 +78,22 @@ Each product has different sizes/packages with varying prices and stock levels:
 ## Testing Features
 
 ### As Admin
-1. Login with admin credentials
-2. View dashboard with sales charts and analytics
-3. Manage brands (create, edit, delete)
-4. Manage products and variants
-5. View all orders and update statuses
-6. View client list
+1. **Login** with admin credentials (admin@icecream.com / admin123)
+2. **Dashboard** - View sales charts, top products, and revenue analytics
+3. **Brands** - Create, edit, delete brands with logo upload
+4. **Categories** - Manage product categories (Tubs, Bars, Cones, Sandwiches)
+5. **Products** - Full CRUD for products with brand/category assignment
+6. **Orders** - View all orders, update status, see order details
+7. **Clients** - Manage shopkeeper accounts
 
 ### As Shopkeeper
-1. Login with any shopkeeper credentials
-2. Browse products by brand/category
-3. Add products to cart
-4. Place orders
-5. View order history
+1. **Login** with any shopkeeper credentials (shop@icecream.com / shop123)
+2. **Browse Brands** - View all available ice cream brands
+3. **View Products** - Click on a brand to see its products
+4. **Product Details** - Select variants (sizes), adjust quantity, add to cart
+5. **Shopping Cart** - Review items, update quantities, remove items
+6. **Checkout** - Place orders with idempotency handling
+7. **Order History** - View past orders and their status
 
 ## How It Works
 
